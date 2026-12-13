@@ -1,37 +1,202 @@
 {
-  description = "Axenide's ~";
+  description = "Axenide's ~: home-manager config with a native terminal environment.";
 
   inputs = {
-    self.submodules = true;
-
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
+
     home-manager = {
       url = "github:nix-community/home-manager";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    fornax = {
-      url = "path:./Fornax";
+
+    nix4nvchad = {
+      url = "github:nix-community/nix4nvchad";
       inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    agent-skills.url = "github:Kyure-A/agent-skills-nix";
+
+    llm-agents = {
+      url = "github:numtide/llm-agents.nix";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    cliamp = {
+      url = "github:bjarneo/cliamp";
+      inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    cloudflare-skills = {
+      url = "github:cloudflare/skills";
+      flake = false;
+    };
+
+    blender-mcp = {
+      url = "git+https://projects.blender.org/lab/blender_mcp";
+      flake = false;
     };
   };
 
   outputs = {
+    self,
     nixpkgs,
     home-manager,
-    fornax,
+    nix4nvchad,
+    agent-skills,
+    llm-agents,
+    cliamp,
+    cloudflare-skills,
+    blender-mcp,
     ...
   }: let
-    system = "x86_64-linux";
-    pkgs = nixpkgs.legacyPackages.${system};
-  in {
-    homeConfigurations."adriano" = home-manager.lib.homeManagerConfiguration {
-      inherit pkgs;
+    lib = nixpkgs.lib;
 
-      modules = [./home.nix];
+    llmAgents = llm-agents;
+    agentSkills = agent-skills;
+    cloudflareSkills = cloudflare-skills;
 
-      extraSpecialArgs = {
-        inherit fornax;
+    systems = [
+      "x86_64-linux"
+      "aarch64-linux"
+    ];
+    forAllSystems = nixpkgs.lib.genAttrs systems;
+
+    nvchadFor = system: let
+      pkgs = import nixpkgs {inherit system;};
+      termCfg = import ./lib {lib = pkgs.lib;};
+    in
+      (nix4nvchad.packages.${system}.default.override (termCfg.nvchadConfig pkgs
+        // {
+          starterRepo = self + "/nvim/nvchad-starter";
+        })).overrideAttrs (_: {
+        dontWrapQtApps = true;
+      });
+
+    cliampFor = system: let
+      pkgs = import nixpkgs {inherit system;};
+      buildGoModule = args: (pkgs.buildGoModule.override {go = pkgs.go_1_27;} (args
+        // {
+          overrideModAttrs = _: _: {
+            outputHash = "sha256-I1Yod4wQibzY/czbT8jhATSw3I5jeWIdnwUul1sJBKY=";
+            outputHashAlgo = null;
+          };
+        }));
+    in
+      pkgs.callPackage (cliamp + "/nix/package.nix") {
+        inherit buildGoModule;
+        version = cliamp.shortRev or "dev";
+        alsa-lib = pkgs.alsa-lib-with-plugins.override {
+          plugins = [
+            pkgs.alsa-plugins
+            pkgs.pipewire
+          ];
+        };
       };
+
+    blenderMcpFor = system: let
+      pkgs = import nixpkgs {inherit system;};
+    in
+      pkgs.python3Packages.buildPythonApplication {
+        pname = "blender-mcp";
+        version = "1.0.2";
+        pyproject = true;
+        src = blender-mcp + "/mcp";
+        build-system = [pkgs.python3Packages.setuptools];
+        dependencies = with pkgs.python3Packages; [
+          mcp_1
+          docutils
+          pyyaml
+        ];
+      };
+
+    termPkgsFor = system: {
+      nvchad = nvchadFor system;
+      cliamp = cliampFor system;
+      blenderMcp = blenderMcpFor system;
     };
+
+    mkHome = {
+      username,
+      system,
+      hostname ? null,
+      homeDirectory ? "/home/${username}",
+      stateVersion ? "26.05",
+      extraModules ? [],
+    }:
+      home-manager.lib.homeManagerConfiguration {
+        pkgs = import nixpkgs {
+          inherit system;
+          config.allowUnfree = true;
+        };
+        modules =
+          [./modules/term]
+          ++ extraModules
+          ++ [
+            {
+              home.username = username;
+              home.homeDirectory = homeDirectory;
+              home.stateVersion = stateVersion;
+              programs.home-manager.enable = true;
+            }
+          ];
+        extraSpecialArgs = {
+          termPkgs = termPkgsFor system;
+          inherit llmAgents agentSkills cloudflareSkills;
+        };
+      };
+
+    desktopHost = import ./hosts/desktop.nix;
+    termHost = import ./hosts/term.nix;
+    desktopFor = system:
+      mkHome ({
+        inherit system;
+        username = desktopHost.username;
+        hostname = desktopHost.hostname;
+      });
+    termFor = system:
+      mkHome ({
+        inherit system;
+        username = termHost.username;
+        hostname = termHost.hostname;
+      });
+    desktopCfg = desktopFor "x86_64-linux";
+  in {
+    packages = forAllSystems (system: {
+      nvchad = nvchadFor system;
+      cliamp = cliampFor system;
+      blender-mcp = blenderMcpFor system;
+      default = nvchadFor system;
+    });
+
+    devShells = forAllSystems (system: let
+      pkgs = import nixpkgs {inherit system;};
+      lib = pkgs.lib;
+      termCfg = import ./lib {inherit lib;};
+    in {
+      default = pkgs.mkShell {
+        packages = termCfg.toolingPackages pkgs;
+      };
+    });
+
+    homeConfigurations =
+      {
+        full = desktopCfg;
+        "${desktopHost.username}" = desktopCfg;
+        "${desktopHost.username}@${desktopHost.hostname}" = desktopCfg;
+        term = termFor "x86_64-linux";
+      }
+      // lib.optionalAttrs (termHost.hostname != null) {
+        "${termHost.username}@${termHost.hostname}" = termFor "x86_64-linux";
+      }
+      // builtins.listToAttrs (builtins.concatMap (s: [
+        {
+          name = "full-${s}";
+          value = desktopFor s;
+        }
+        {
+          name = "term-${s}";
+          value = termFor s;
+        }
+      ]) systems);
   };
 }
