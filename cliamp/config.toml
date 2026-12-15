@@ -12,6 +12,7 @@ repeat = "Off"
 [plugins.ytmusic]
 client_id = "${YT_CLIENT_ID}"
 client_secret = "${YT_CLIENT_SECRET}"
+playlist_editing = "true"
 
 [plugins.axworker]
 worker_url = "${AXWORKER_URL}"

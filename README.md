@@ -39,9 +39,10 @@ On every switch:
 ## Cliamp plugins
 
 On switch, Home Manager installs and approves missing Axworker and YouTube
-Music WASM plugins. It builds Axworker and uses the official YouTube Music
-artifact, both from the repositories in `flake.lock`. Existing WASM installs
-and their trust settings are left alone. Restart Cliamp to load new plugins.
+Music WASM plugins. It builds Axworker and uses the YouTube Music artifact
+from `Axenide/provider-ytmusic`, both from the repositories in `flake.lock`.
+Existing WASM installs and their trust settings are left alone. Restart
+Cliamp to load new plugins.
 
 Cliamp 3 ignores the old Axworker Lua plugin. The WASM version still uses
 `AXWORKER_URL` and `AXWORKER_SECRET`. For Google OAuth, export `YT_CLIENT_ID`

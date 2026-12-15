@@ -282,15 +282,15 @@
     "ytmusic": {
       "flake": false,
       "locked": {
-        "lastModified": 1797084708,
-        "narHash": "sha256-HfGpfLuewAQvx18M39TT8cEQFWC39a25hRcvTnW16wQ=",
-        "owner": "cliamp",
+        "lastModified": 1797372918,
+        "narHash": "sha256-lVLVTBfHz2QhAGEtjWGi2U4fkC+mr9m+3QH2zm18QjU=",
+        "owner": "Axenide",
         "repo": "provider-ytmusic",
-        "rev": "6e501714f3e3b3442a0c0f2a74d7ba342530e581",
+        "rev": "dd1a6a49e2214ec95ecb9eade739d02b1a82bb95",
         "type": "github"
       },
       "original": {
-        "owner": "cliamp",
+        "owner": "Axenide",
         "repo": "provider-ytmusic",
         "type": "github"
       }

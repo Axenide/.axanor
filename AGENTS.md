@@ -33,7 +33,7 @@ All hooks are `entryAfter ["linkGeneration"]`:
 - agent-skills — materializes `skills/` (all local skills) plus the pinned `cloudflare`/`wrangler`/`workers-best-practices` from the `cloudflare-skills` input into `~/.config/opencode/skills/`.
 - `installNvChad` — `rm -rf ~/.config/nvim` and replaces it from the nvchad package built from `nvim/nvchad-starter/`. Edit the starter, not `~/.config/nvim`.
 - `setupCliamp` — overwrites `~/.config/cliamp/config.toml` with the repo copy as a writable file, resetting runtime state on every switch.
-- `installCliampPlugins` — installs and trusts the Axworker and official YouTube Music WASM plugins when missing, without replacing existing installs.
+- `installCliampPlugins` — installs and trusts the Axworker and forked YouTube Music WASM plugins when missing, without replacing existing installs.
 - `refreshTmux` — if a tmux server is alive, updates `default-shell` + global `SHELL` to the new fish and re-sources the config; existing panes are untouched.
 - `setupNpm` — writes `~/.npmrc` pinning prefix to `~/.cache/npm/global`, required for `npm i -g` under Nix's read-only nodejs.
 

@@ -32,7 +32,7 @@
     };
 
     ytmusic = {
-      url = "github:cliamp/provider-ytmusic";
+      url = "github:Axenide/provider-ytmusic";
       flake = false;
     };
 
