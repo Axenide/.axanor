@@ -148,17 +148,17 @@
     desktopHost = import ./hosts/desktop.nix;
     termHost = import ./hosts/term.nix;
     desktopFor = system:
-      mkHome ({
+      mkHome {
         inherit system;
         username = desktopHost.username;
         hostname = desktopHost.hostname;
-      });
+      };
     termFor = system:
-      mkHome ({
+      mkHome {
         inherit system;
         username = termHost.username;
         hostname = termHost.hostname;
-      });
+      };
     desktopCfg = desktopFor "x86_64-linux";
   in {
     packages = forAllSystems (system: {
@@ -189,14 +189,15 @@
         "${termHost.username}@${termHost.hostname}" = termFor "x86_64-linux";
       }
       // builtins.listToAttrs (builtins.concatMap (s: [
-        {
-          name = "full-${s}";
-          value = desktopFor s;
-        }
-        {
-          name = "term-${s}";
-          value = termFor s;
-        }
-      ]) systems);
+          {
+            name = "full-${s}";
+            value = desktopFor s;
+          }
+          {
+            name = "term-${s}";
+            value = termFor s;
+          }
+        ])
+        systems);
   };
 }
