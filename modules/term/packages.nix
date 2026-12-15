@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   lib,
   termPkgs,
@@ -70,5 +71,6 @@ in {
 
   xdg.configFile = {
     "btop/btop.conf".source = termCfg.configPaths.btop;
+    "home-manager".source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.axanor";
   };
 }

@@ -1,4 +1,4 @@
-# Axenide's ~
+# .axanor - Axenide's athanor
 
 Personal home-manager configuration for Arch Linux, with a native terminal
 development environment (formerly the separate **Fornax** flake, now migrated

@@ -1,5 +1,5 @@
 {
-  description = "Axenide's ~: home-manager config with a native terminal environment.";
+  description = ".axanor - Axenide's athanor: home-manager config with a native terminal environment.";
 
   inputs = {
     nixpkgs.url = "github:nixos/nixpkgs/nixpkgs-unstable";
