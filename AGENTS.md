@@ -33,6 +33,7 @@ All hooks are `entryAfter ["linkGeneration"]`:
 - agent-skills — materializes `skills/` (all local skills) plus the pinned `cloudflare`/`wrangler`/`workers-best-practices` from the `cloudflare-skills` input into `~/.config/opencode/skills/`.
 - `installNvChad` — `rm -rf ~/.config/nvim` and replaces it from the nvchad package built from `nvim/nvchad-starter/`. Edit the starter, not `~/.config/nvim`.
 - `setupCliamp` — overwrites `~/.config/cliamp/config.toml` with the repo copy as a writable file, resetting runtime state on every switch.
+- `installCliampPlugins` — installs and trusts the Axworker and official YouTube Music WASM plugins when missing, without replacing existing installs.
 - `refreshTmux` — if a tmux server is alive, updates `default-shell` + global `SHELL` to the new fish and re-sources the config; existing panes are untouched.
 - `setupNpm` — writes `~/.npmrc` pinning prefix to `~/.cache/npm/global`, required for `npm i -g` under Nix's read-only nodejs.
 
@@ -65,4 +66,4 @@ Storage: `~/.local/share/secrets/fish.fish` (chmod 600 after restore), sourced b
 - Three things are version-pinned independently of `flake.lock`; revalidate each after `nix flake update`:
   - OpenCode CLI: `opencode2Version` in `modules/term/packages.nix` overrides the `llm-agents` package's version **and** src with official npm tarballs, per-arch hashes included. Bumping the `llm-agents` input alone does not change the installed binary; to bump the pin, change the version and regenerate both hashes (`nix-prefetch-url` on the `linux-x64`/`linux-arm64` tarballs).
   - Bun: `bunVersion` + both `sha256`s in `modules/term/packages.nix` (official GitHub release zips; regenerate with `nix-prefetch-url`).
-  - cliamp: pinned `outputHash` and Go 1.27 override in `cliampFor` in `flake.nix`.
+  - cliamp: release tag and matching `version` in `flake.nix`, built with Go 1.27 and the upstream `vendorHash`. Axworker is built from its own locked input; `cliamp-setup-axworker` installs the resulting WASM with interactive permission approval.

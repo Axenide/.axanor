@@ -18,6 +18,22 @@
         "type": "github"
       }
     },
+    "axworker": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797361815,
+        "narHash": "sha256-Gxm044GBYDaNqo+2fSfX6juGJjyIFbzS5h8KxVNbnaY=",
+        "owner": "Axenide",
+        "repo": "cliamp-plugin-axworker",
+        "rev": "10bbecfff731076408749589946ee852ae2f074c",
+        "type": "github"
+      },
+      "original": {
+        "owner": "Axenide",
+        "repo": "cliamp-plugin-axworker",
+        "type": "github"
+      }
+    },
     "blender-mcp": {
       "flake": false,
       "locked": {
@@ -70,15 +86,16 @@
         ]
       },
       "locked": {
-        "lastModified": 1797110422,
-        "narHash": "sha256-+XbKj99QmWkZTvw6h9i58SDgSk1+OqoMTEKG2qW70K0=",
+        "lastModified": 1797340924,
+        "narHash": "sha256-CfeUDKNxYH+qrJ3MvteiwFwwn371AviyahZ9WM969aQ=",
         "owner": "bjarneo",
         "repo": "cliamp",
-        "rev": "b3b5c7dddcea435a1a0859c0419689eaf026ac9a",
+        "rev": "e1dd12e504fc800d7541d1a3dfea82c79609c2e7",
         "type": "github"
       },
       "original": {
         "owner": "bjarneo",
+        "ref": "v3.0.2",
         "repo": "cliamp",
         "type": "github"
       }
@@ -236,13 +253,15 @@
     "root": {
       "inputs": {
         "agent-skills": "agent-skills",
+        "axworker": "axworker",
         "blender-mcp": "blender-mcp",
         "cliamp": "cliamp",
         "cloudflare-skills": "cloudflare-skills",
         "home-manager": "home-manager",
         "llm-agents": "llm-agents",
         "nix4nvchad": "nix4nvchad",
-        "nixpkgs": "nixpkgs_2"
+        "nixpkgs": "nixpkgs_2",
+        "ytmusic": "ytmusic"
       }
     },
     "systems": {
@@ -257,6 +276,22 @@
       "original": {
         "owner": "nix-systems",
         "repo": "default",
+        "type": "github"
+      }
+    },
+    "ytmusic": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1797084708,
+        "narHash": "sha256-HfGpfLuewAQvx18M39TT8cEQFWC39a25hRcvTnW16wQ=",
+        "owner": "cliamp",
+        "repo": "provider-ytmusic",
+        "rev": "6e501714f3e3b3442a0c0f2a74d7ba342530e581",
+        "type": "github"
+      },
+      "original": {
+        "owner": "cliamp",
+        "repo": "provider-ytmusic",
         "type": "github"
       }
     }

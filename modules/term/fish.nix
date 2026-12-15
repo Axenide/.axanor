@@ -1,4 +1,8 @@
-{lib, ...}: {
+{
+  lib,
+  termPkgs,
+  ...
+}: {
   programs.fish = {
     enable = true;
 
@@ -360,17 +364,11 @@
       '';
 
       cliamp-setup-axworker = ''
-        if not test -e ~/.config/cliamp/config.toml
-          echo "Missing ~/.config/cliamp/config.toml"
-          return 1
-        end
+        ${termPkgs.cliamp}/bin/cliamp plugins install ${termPkgs.axworker}/axworker.wasm
+      '';
 
-        if cliamp plugins list 2>/dev/null | string match -q --regex "\baxworker\b"
-          echo "axworker already installed"
-        else
-          echo "Installing axworker..."
-          cliamp plugins install --yes Axenide/cliamp-plugin-axworker; or return 1
-        end
+      cliamp-setup-ytmusic = ''
+        ${termPkgs.cliamp}/bin/cliamp plugins install ${termPkgs.ytmusicWasm}
       '';
     };
   };

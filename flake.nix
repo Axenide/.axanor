@@ -22,8 +22,18 @@
     };
 
     cliamp = {
-      url = "github:bjarneo/cliamp";
+      url = "github:bjarneo/cliamp/v3.0.2";
       inputs.nixpkgs.follows = "nixpkgs";
+    };
+
+    axworker = {
+      url = "github:Axenide/cliamp-plugin-axworker";
+      flake = false;
+    };
+
+    ytmusic = {
+      url = "github:cliamp/provider-ytmusic";
+      flake = false;
     };
 
     cloudflare-skills = {
@@ -45,6 +55,8 @@
     agent-skills,
     llm-agents,
     cliamp,
+    axworker,
+    ytmusic,
     cloudflare-skills,
     blender-mcp,
     ...
@@ -74,24 +86,27 @@
 
     cliampFor = system: let
       pkgs = import nixpkgs {inherit system;};
-      buildGoModule = args: (pkgs.buildGoModule.override {go = pkgs.go_1_27;} (args
-        // {
-          overrideModAttrs = _: _: {
-            outputHash = "sha256-I1Yod4wQibzY/czbT8jhATSw3I5jeWIdnwUul1sJBKY=";
-            outputHashAlgo = null;
-          };
-        }));
     in
       pkgs.callPackage (cliamp + "/nix/package.nix") {
-        inherit buildGoModule;
-        version = cliamp.shortRev or "dev";
-        alsa-lib = pkgs.alsa-lib-with-plugins.override {
-          plugins = [
-            pkgs.alsa-plugins
-            pkgs.pipewire
-          ];
-        };
+        buildGoModule = pkgs.buildGoModule.override {go = pkgs.go_1_27;};
+        version = "3.0.2";
       };
+
+    axworkerFor = system: let
+      pkgs = import nixpkgs {inherit system;};
+    in
+      pkgs.runCommand "cliamp-axworker" {
+        nativeBuildInputs = [pkgs.go_1_27 (cliampFor system)];
+        GOTOOLCHAIN = "local";
+        GOPROXY = "off";
+      } ''
+        cp -r ${axworker} ./axworker
+        chmod u+w ./axworker
+        export GOCACHE="$TMPDIR/go-cache"
+        cliamp plugins build ./axworker
+        cliamp plugins check ./axworker/axworker.wasm
+        install -Dm644 ./axworker/axworker.wasm "$out/axworker.wasm"
+      '';
 
     blenderMcpFor = system: let
       pkgs = import nixpkgs {inherit system;};
@@ -113,6 +128,8 @@
       nvchad = nvchadFor system;
       cliamp = cliampFor system;
       blenderMcp = blenderMcpFor system;
+      axworker = axworkerFor system;
+      ytmusicWasm = ytmusic + "/ytmusic.wasm";
     };
 
     mkHome = {
@@ -165,6 +182,7 @@
       nvchad = nvchadFor system;
       cliamp = cliampFor system;
       blender-mcp = blenderMcpFor system;
+      axworker = axworkerFor system;
       default = nvchadFor system;
     });
 

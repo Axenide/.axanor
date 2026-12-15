@@ -9,10 +9,12 @@ speed = 1.00
 shuffle = false
 repeat = "Off"
 
-[ytmusic]
+[plugins.ytmusic]
 client_id = "${YT_CLIENT_ID}"
 client_secret = "${YT_CLIENT_SECRET}"
 
 [plugins.axworker]
 worker_url = "${AXWORKER_URL}"
 secret = "${AXWORKER_SECRET}"
+heartbeat = 60
+lookup_covers = true

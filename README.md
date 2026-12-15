@@ -33,7 +33,20 @@ On every switch:
 - `~/.config/opencode/{opencode.jsonc, oh-my-opencode-slim.jsonc, AGENTS.md}` is overwritten from this repo (source of truth).
 - `~/.config/opencode/skills/` is populated by `agent-skills-nix` from `skills/` plus the pinned Cloudflare skills input.
 - `~/.config/nvim` is replaced from the freshly built NvChad package.
+- `~/.config/cliamp/config.toml` is reset to the writable copy from this repo.
 - If a tmux server is alive, `default-shell` + global `SHELL` are updated to the new fish and the config is re-sourced — non-destructive, your panes stay.
+
+## Cliamp plugins
+
+On switch, Home Manager installs and approves missing Axworker and YouTube
+Music WASM plugins. It builds Axworker and uses the official YouTube Music
+artifact, both from the repositories in `flake.lock`. Existing WASM installs
+and their trust settings are left alone. Restart Cliamp to load new plugins.
+
+Cliamp 3 ignores the old Axworker Lua plugin. The WASM version still uses
+`AXWORKER_URL` and `AXWORKER_SECRET`. For Google OAuth, export `YT_CLIENT_ID`
+and `YT_CLIENT_SECRET` in the environment that launches Cliamp. A secret
+already saved with `cliamp setup ytmusic` takes precedence.
 
 ## Working on this config
 
