@@ -1,0 +1,62 @@
+---
+name: ax-tools
+description: Add or maintain offline `skill`, `docs`, and `source` commands for a project's CLI. Use when agents or people need to read the project's agent guide, browse or search documentation, or inspect the source tree shipped in an installed release without a checkout, network, or running application.
+---
+
+# Ship documentation through the CLI
+
+Make the installed CLI a reliable source of documentation for its own release. Ship the project's canonical Markdown with the application; do not maintain a second set of help documents by hand.
+
+## Inspect the project first
+
+1. Find the CLI entry point, command dispatch, help conventions, and packaging configuration. Check that `skill` and `docs` are free names. If the CLI has an existing convention for exit status or output, preserve it.
+2. Locate the public docs index, topic pages, and canonical agent `SKILL.md`. If the project has no agent guide, write one from its actual workflows and constraints rather than copying this implementation skill into the project.
+3. Decide which files are public. Bundle only the intended docs and agent guide, not the entire checkout, internal notes, or credentials.
+
+## Default command contract
+
+In these examples, `tool` stands for the project's CLI name.
+
+| Command | Behavior |
+| --- | --- |
+| `tool skill` | Print the complete canonical `SKILL.md` verbatim, including front matter. |
+| `tool docs` | Print the canonical docs index. Put a short navigation guide and working examples in the index itself. |
+| `tool docs <topic>` | Print the full Markdown page for a stable topic name, normally its filename without `.md`. Make the agent guide available as `tool docs skill` if that name is free. |
+| `tool docs find <query>` | Search the bundled Markdown for literal text, ignoring case. Print matching lines as `topic:line: text`, with 1-based line numbers and deterministic ordering by topic and line. |
+
+List the commands in top-level help and show valid topics in `tool docs --help`. Accept quoted phrases and, if the CLI parser permits it, join unquoted query words with spaces. Reject blank queries and unknown topics. If accepting Markdown link targets such as `api.md#authentication`, document that the command prints the whole page unless section selection is implemented.
+
+Keep successful stdout usable in pipes: no banners, color, pager, or startup logs. Send errors to stderr. Unless the project has an established convention, use exit `0` for success or help, `1` for no matches or an output error, and `2` for invalid usage.
+
+## Implementation
+
+- Embed the source docs at build time or include them as versioned package resources. Resolve resources from the installed artifact, never the user's current directory, a source checkout, or a URL.
+- Dispatch these commands before starting the application, opening sockets, initializing graphics, or requiring credentials. They should work in a minimal environment.
+- Use an allowlisted topic-to-resource mapping or derive one from the bundled manifest. Do not interpret a topic as an arbitrary filesystem path. Check for collisions with reserved names such as `find` and `skill`.
+- Use the same bundle for listing, reading, and searching. Prefer a simple line-by-line search to adding a search engine or index for a small Markdown corpus.
+- Document the commands in the project README and docs index. Add a short CLI navigation note to the project's agent guide so an agent that starts with `tool skill` knows where to go next.
+
+## Let agents inspect the bundled source
+
+Documentation explains intent; sometimes an agent needs the implementation that shipped. Add a read-only `tool source` command backed by a build-time snapshot of the curated source tree. It must read from the installed artifact, never from a working copy, installation directory, or remote repository, so the code it shows is the code the binary contains.
+
+| Command | Behavior |
+| --- | --- |
+| `tool source list [directory]` | Recursively list bundled entries — files and directories — sorted by path. Omit the directory to start at the root; cap the result and report truncation on stderr. |
+| `tool source read <path> [start:end]` | Print one file, or an inclusive 1-based line range. Refuse directories and suggest `list`. Bound the bytes read and the bytes emitted; when output is abbreviated, keep the beginning and end and mark the gap visibly. |
+| `tool source search <regex> [directory]` | Search line by line inside a directory and print deterministic `path:line: text` hits. Cap hits and snippet length; skip oversized, binary, unreadable, and non-regular files and count them as skipped. |
+
+Keep the core operations small and closed — `read`, `list`, and `search` over a read-only `fs.FS`-like abstraction — and make the CLI, MCP server, or agent tool a thin adapter over them. Declare the embed where the toolchain can reach the intended tree (for example, at the repository root in Go, where `../` patterns are not allowed), and reuse one embedded filesystem for docs and source where practical instead of embedding the same files twice. Measure the binary before and after; source snapshots commonly add a few percent, but verify rather than assuming.
+
+Bundle with a whitelist: public sources and tests, documentation, and build or install files an agent needs to understand the project. Exclude version-control data, internal notes, generated output, binaries, large graphical assets, dependency checkouts, and anything secret. Anyone with the binary can extract what was embedded, so scan the selected tree for credentials before shipping it.
+
+Treat every path and pattern as untrusted input. Normalize separators, reject absolute paths, backslashes, NUL bytes, and any `..` component instead of cleaning them into a valid-looking path, and clamp lookups to the virtual tree. `list` and `search` should require directories; `read` should require a regular file. Do not follow symlinks out of the snapshot. Keep stdout clean, send truncation and skip notices to stderr, and reuse the project's exit-status convention (typically `0` success, `1` not found or no matches, `2` invalid usage or invalid regex).
+
+Make the capability discoverable. Mention it in top-level help, in the docs index, and in the project's agent guide. The intended agent workflow is: read `tool skill` or `tool docs` for orientation, run `tool source list` to see the tree, narrow with `list <directory>`, locate symbols with `search`, then `read` only the ranges that matter. A flat, sorted listing is enough; do not invent per-file summaries that will drift from the code.
+
+## Verify the release artifact
+
+1. Compare `tool skill`, `tool docs`, and a retrieved topic byte-for-byte against their canonical sources.
+2. Check that help makes the commands discoverable. Verify mixed-case and multiword docs search, stable ordering, correct line numbers, empty queries, no matches, and unknown topics. For `source`, verify root and subtree listing, ranged and truncated reads, regex search, invalid regexes, missing files, directory-as-file errors, and path traversal attempts. Ensure tests use stable anchors and error cases rather than freezing the topic list, file inventory, or exact source contents beyond a few known lines.
+3. Build or install the artifact as users receive it, then run the commands from an empty directory with no checkout and no running application. Use an offline or minimal environment where practical. Verify that nothing tries to start the application.
+4. Audit the `source` snapshot from the built artifact: confirm intended files are present, excluded paths are absent, and no secrets ship. Record the binary size before and after adding the snapshot. Run the project's normal checks and report which artifact was tested and whether it was installed, rather than assuming an existing global executable has been updated.
