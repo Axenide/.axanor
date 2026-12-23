@@ -22,7 +22,7 @@
     };
 
     cliamp = {
-      url = "github:bjarneo/cliamp/v3.0.2";
+      url = "github:bjarneo/cliamp/v3.1.0";
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -89,7 +89,7 @@
     in
       pkgs.callPackage (cliamp + "/nix/package.nix") {
         buildGoModule = pkgs.buildGoModule.override {go = pkgs.go_1_27;};
-        version = "3.0.2";
+        version = "3.1.0";
       };
 
     axworkerFor = system: let
