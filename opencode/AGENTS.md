@@ -19,6 +19,7 @@
 - Everything stays LOCAL unless the user explicitly says otherwise.
 - If the current branch is `main` or `master`, WARN the user before making any changes. The user may authorize working on it, but always ask first.
 - Commit messages MUST be title-only. Do NOT add a description body.
+- NEVER make big commits. They must be small, VERY granular, and be done while you progress on a task. Ask the user if they want you to commit while you work before you start.
 
 ## Browser Annotations
 
