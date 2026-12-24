@@ -1,100 +1,7 @@
 {
   "$schema": "https://unpkg.com/oh-my-opencode-slim@latest/oh-my-opencode-slim.schema.json",
-  "preset": "openai",
+  "preset": "opencode-go",
   "presets": {
-    "openai": {
-      "orchestrator": {
-        "model": "openai/gpt-6.2-sol",
-        "variant": "medium",
-        "skills": [
-          "*"
-        ]
-      },
-      "oracle": {
-        "model": "openai/gpt-6.2-sol",
-        "variant": "high",
-        "skills": [
-          "simplify"
-        ]
-      },
-      "explorer": {
-        "model": "openai/gpt-6-luna",
-        "variant": "low",
-        "skills": []
-      },
-      "designer": {
-        "model": "openai/gpt-6-luna",
-        "variant": "medium",
-        "skills": []
-      },
-      "fixer": {
-        "model": "openai/gpt-6.2-sol",
-        "variant": "low",
-        "skills": []
-      }
-    },
-    "openai-luna": {
-      "orchestrator": {
-        "model": "openai/gpt-6-luna",
-        "variant": "medium",
-        "skills": [
-          "*"
-        ]
-      },
-      "oracle": {
-        "model": "openai/gpt-6-luna",
-        "variant": "high",
-        "skills": [
-          "simplify"
-        ]
-      },
-      "explorer": {
-        "model": "openai/gpt-6-luna",
-        "variant": "low",
-        "skills": []
-      },
-      "designer": {
-        "model": "openai/gpt-6-luna",
-        "variant": "medium",
-        "skills": []
-      },
-      "fixer": {
-        "model": "openai/gpt-6-luna",
-        "variant": "low",
-        "skills": []
-      }
-    },
-    "openai-astra": {
-      "orchestrator": {
-        "model": "openai/gpt-6.3-astra",
-        "variant": "medium",
-        "skills": [
-          "*"
-        ]
-      },
-      "oracle": {
-        "model": "openai/gpt-6.3-astra",
-        "variant": "medium",
-        "skills": [
-          "simplify"
-        ]
-      },
-      "explorer": {
-        "model": "openai/gpt-6.3-astra",
-        "variant": "low",
-        "skills": []
-      },
-      "designer": {
-        "model": "openai/gpt-6.3-astra",
-        "variant": "medium",
-        "skills": []
-      },
-      "fixer": {
-        "model": "openai/gpt-6.3-astra",
-        "variant": "low",
-        "skills": []
-      }
-    },
     "opencode-free": {
       "agents": {
         "orchestrator": {
@@ -117,8 +24,31 @@
           "model": "opencode/deepseek-v4.1-flash-free",
           "variant": "max"
         }
-      },
-      "extends": "openai"
+      }
+    },
+    "opencode-go": {
+      "agents": {
+        "orchestrator": {
+          "model": "opencode-go/muse-ember-1.1",
+          "variant": "max"
+        },
+        "oracle": {
+          "model": "opencode-go/muse-ember-1.1",
+          "variant": "max"
+        },
+        "fixer": {
+          "model": "opencode-go/muse-ember-1.1",
+          "variant": "max"
+        },
+        "explorer": {
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "variant": "max"
+        },
+        "designer": {
+          "model": "opencode-go/deepseek-v4.1-flash",
+          "variant": "max"
+        }
+      }
     }
   }
 }
