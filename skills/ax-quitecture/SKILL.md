@@ -5,7 +5,7 @@ description: >-
   Domain-Driven Design (DDD), SOLID, KISS, DRY, and YAGNI.
   Use for domain modeling, bounded contexts, invariants,
   dependency direction, hexagonal or Clean Architecture,
-  and decisions about splitting or merging modules.
+  module boundaries, state ownership, coupling, and architectural fitness functions.
   Apply when rules drift across callers, implementations
   break a shared contract, or abstractions make changes
   harder. Skip routine edits with no design question.
@@ -43,6 +43,16 @@ Follow the user's scope, local conventions, and explicit constraints. Use the
 available evidence and tools. If working from a snippet, bound conclusions to
 that snippet. Ask only when an unresolved choice materially changes correctness,
 compatibility, or the requested outcome and no safe assumption will do.
+
+### Respect coherent architecture
+
+Read relevant design decisions, dependency rules, and a comparable feature.
+Follow the established approach when it fits the requested behavior, even if
+you would choose differently for a new project. Distinguish a deliberate
+constraint from a historical accident by checking callers and tests.
+Depart only for an explicit goal or a demonstrated conflict. Explain why a
+local change within the current design falls short and limit the migration
+to the affected paths.
 
 ## Trace a behavior before proposing structure
 
@@ -136,6 +146,46 @@ Suppose only a pending request can be withdrawn. Pick one native representation.
 
 For each, check that a second withdrawal cannot repeat the effect. Avoid
 adding classes, inheritance, or a messaging runtime solely to express the rule.
+
+## Decide what belongs together
+
+### Information hiding
+
+Name a design decision likely to change, such as an indexing scheme, cache
+policy, or provider-specific identifier. Locate every caller that must know
+it. Give one module responsibility for that knowledge and expose operations
+in the caller's vocabulary. Keep observable guarantees and failure modes
+explicit. Test the boundary by changing the hidden choice in a concrete
+example and checking which callers would still need edits.
+
+### Cohesion, coupling, and locality of behavior
+
+- Pick two realistic changes, one to a rule and one to a mechanism. Trace
+  where each is understood, edited, and tested. Use change history as a clue
+  when available. Exclude bulk formatting and mechanical renames.
+- Merge or colocate pieces when understanding one decision requires piecing
+  together fragments that consistently change together. Split when an
+  independent change forces unrelated consumers to adapt.
+- Look beyond imports. Shared mutable records, required call sequences, and
+  implicit event ordering can couple modules even without direct references.
+- Walk the common path from input to outcome. Keep the decision, its rejection
+  cases, and the relevant state transition easy to find together. Inline
+  forwarding steps that hide the decision without protecting a contract.
+  Preserve a single authoritative rule across entry points. Judge locality
+  by the knowledge a maintainer must reconstruct, never by a file quota.
+
+### State ownership and lifetime
+
+For each mutable resource affected, identify who creates it, who may write,
+who can observe it, and who releases or invalidates it. Prefer derived values
+over synchronized copies. Pass a snapshot when a reader needs a point-in-time
+view. If freshness matters, specify how the reader obtains the current value.
+
+Trace cancellation, reentry, and late completion where applicable. For example,
+if a search for B supersedes A, complete B first and A last. Check that A
+cannot overwrite B or clear its loading state. Let the owner verify the active
+request before applying results when cancellation alone offers no guarantee.
+Preserve intentional sharing and use the project's synchronization mechanisms.
 
 ## Use SOLID as five tests of a design
 
@@ -275,6 +325,28 @@ Use the existing test style. Match verification to the risk.
 When execution is unavailable, provide the specific input, expected observation,
 and check still needed. Label static conclusions and unverified behavior clearly.
 
+## Keep architectural guarantees verifiable
+
+Use an architectural fitness function when a recurring risk has a stable,
+observable failure condition. Prefer an existing test, dependency check, or
+measurement that runs with the project's normal checks.
+
+1. State the guarantee, the scope, and a concrete violation. For example, a
+   provider adapter may depend on the scheduling policy, but the policy must
+   remain usable without any provider SDK.
+2. Choose a check that observes that guarantee. For the example, build or
+   load the policy in isolation without provider packages. If the requirement
+   also forbids transitive dependencies, inspect the resolved dependency graph.
+3. Confirm that the current valid case passes and an isolated violating example
+   fails for the expected reason. Discard the deliberate violation. Report
+   untested assumptions if the environment cannot run the check.
+4. For existing violations, record the affected edges and prevent new ones
+   within scope. Shrink that baseline as violations disappear. Document the
+   reason and removal condition for exceptions.
+
+Avoid checks that freeze layout or arbitrary counts. If a check would cost
+more than the failure it prevents, keep a concrete review example instead.
+
 ## Calibrate with examples
 
 Use the rules in these examples only within their stated scenarios.
@@ -319,6 +391,8 @@ Share a low-level text operation only if its semantics really coincide.
 
 - Can a caller still bypass the important rule? What shows that it holds?
 - Can each implementation fulfill the actual consumer's contract?
+- Who owns each changed state transition, including late or failed work?
+- Which architectural guarantee needs a regression check, if any?
 - What concrete change is easier now? What complexity did the solution add?
 - Did the work preserve every required observable behavior and stay in scope?
 
