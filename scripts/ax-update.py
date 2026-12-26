@@ -59,8 +59,8 @@ class AxUpdate:
 
     def fail(self, msg):
         self.log(f"\nERROR: {msg}")
-        self.log(f"Log completo: {self.log_path} (también en /tmp/ax-update.log)")
-        self.log("No se aplicó ningún switch. Revisa el log para depurar.")
+        self.log(f"Full log: {self.log_path} (also at /tmp/ax-update.log)")
+        self.log("No switch was applied. Check the log for details.")
         return 1
 
     def run_stream(self, cmd, cwd=None):
@@ -107,7 +107,7 @@ class AxUpdate:
     def prefetch_hash(self, url):
         rc, out, _ = self.run_capture(["nix", "store", "prefetch-file", "--json", url])
         if rc != 0:
-            raise RuntimeError(f"prefetch falló para {url}")
+            raise RuntimeError(f"prefetch failed for {url}")
         return json.loads(out.strip().splitlines()[-1])["hash"]
 
     @staticmethod
@@ -118,18 +118,18 @@ class AxUpdate:
     def replace_once(text, pattern, repl, label):
         new, n = re.subn(pattern, repl, text, count=1)
         if n != 1:
-            raise RuntimeError(f"no se encontró el pin de {label} para reemplazar")
+            raise RuntimeError(f"pin for {label} not found to replace")
         return new
 
     def fetch_latest(self):
-        self.log("== Consultando versiones más recientes ==")
+        self.log("== Checking for the latest versions ==")
         npm = self.fetch_json("https://registry.npmjs.org/@opencode/cli-linux-x64/latest")
         opencode_npm = npm["version"]
         bun_rel = self.fetch_json("https://api.github.com/repos/oven-sh/bun/releases/latest")
         bun = re.search(r"(\d+\.\d+\.\d+)", bun_rel["tag_name"]).group(1)
         cliamp_rel = self.fetch_json("https://api.github.com/repos/bjarneo/cliamp/releases/latest")
         cliamp = re.search(r"(\d+\.\d+\.\d+)", cliamp_rel["tag_name"]).group(1)
-        self.log(f"OpenCode latest en npm: {opencode_npm}")
+        self.log(f"OpenCode latest on npm: {opencode_npm}")
         self.log(f"Bun latest:             {bun}")
         self.log(f"cliamp latest:          {cliamp}")
         return opencode_npm, bun, cliamp
@@ -143,12 +143,12 @@ class AxUpdate:
         rc, out, _ = self.run_capture(["nix", "eval", "--impure", "--raw", "--expr", expr])
         version = out.strip()
         if rc != 0 or not version:
-            self.log("AVISO: no se pudo evaluar la versión de llm-agents#opencode; se omite la comprobación de lag.")
+            self.log("WARNING: could not evaluate the llm-agents#opencode version; skipping lag check.")
             return
         self.log(f"OpenCode en llm-agents#opencode: {version}")
         if is_newer(npm_latest, version):
-            self.log(f"AVISO: llm-agents#opencode ({version}) va por detrás de npm ({npm_latest}).")
-            self.log("Si un plugin exige la versión de npm, habrá que esperar a que llm-agents la incorpore o volver al pin manual.")
+            self.log(f"WARNING: llm-agents#opencode ({version}) is behind npm ({npm_latest}).")
+            self.log("If a plugin requires the npm version, you will have to wait for llm-agents to pick it up or go back to a manual pin.")
 
     def read_pins(self):
         packages = (self.repo / "modules/term/packages.nix").read_text()
@@ -168,7 +168,7 @@ class AxUpdate:
 
     def bump_bun(self, text, version):
         text = self.replace_once(
-            text, r'bunVersion = "[^"]+";', f'bunVersion = "{version}";', "Bun versión"
+            text, r'bunVersion = "[^"]+";', f'bunVersion = "{version}";', "Bun version"
         )
         sri_x64 = self.prefetch_hash(
             f"https://github.com/oven-sh/bun/releases/download/bun-v{version}/bun-linux-x64.zip"
@@ -201,11 +201,11 @@ class AxUpdate:
             flake,
             r"github:bjarneo/cliamp/v[\d.]+",
             f"github:bjarneo/cliamp/v{version}",
-            "cliamp tag del input",
+            "cliamp input tag",
         )
         start, end = self.cliamp_block(flake)
         block = flake[start:end]
-        block = self.replace_once(block, r'version = "[^"]+";', f'version = "{version}";', "cliamp versión")
+        block = self.replace_once(block, r'version = "[^"]+";', f'version = "{version}";', "cliamp version")
         return flake[:start] + block + flake[end:]
 
     def set_cliamp_vendor_hash(self, flake, vendor_hash):
@@ -219,7 +219,7 @@ class AxUpdate:
             block = block.replace("pkgs.callPackage", "(pkgs.callPackage", 1)
             idx = block.rfind("};")
             if idx == -1:
-                raise RuntimeError("no se encontró el cierre de cliampFor para aplicar overrideAttrs")
+                raise RuntimeError("could not find the end of cliampFor to apply overrideAttrs")
             block = (
                 block[:idx]
                 + '}).overrideAttrs (_: {\n'
@@ -244,22 +244,22 @@ class AxUpdate:
     def show_diff(self):
         self.run_capture(["git", "diff", "--stat"])
         rc, out2, _ = self.run_capture(["git", "diff", "--", "flake.nix", "modules/term/packages.nix"])
-        self.log("\n== Diff de pins (flake.nix, packages.nix) ==")
-        self.log(out2 if out2.strip() else "(sin cambios en pins)")
+        self.log("\n== Pin diff (flake.nix, packages.nix) ==")
+        self.log(out2 if out2.strip() else "(no pin changes)")
 
     def confirm(self):
         if self.yes:
             return True
         if not sys.stdin.isatty():
-            self.log("Sin TTY: abortando antes del switch (usa --yes para automatizar).")
+            self.log("No TTY: aborting before switch (use --yes to automate).")
             return False
-        reply = input("¿Aplicar con home-manager switch? [y/N] ")
+        reply = input("Apply with home-manager switch? [y/N] ")
         return reply.strip().lower().startswith("y")
 
     def build_with_vendor_repair(self):
         attempts = 0
         while True:
-            self.log("\n== home-manager build (validación previa al switch) ==")
+            self.log("\n== home-manager build (pre-switch validation) ==")
             rc, output = self.run_stream(["home-manager", "build", "--flake", ".#full"])
             if rc == 0:
                 return True
@@ -273,7 +273,7 @@ class AxUpdate:
             flake = flake_path.read_text()
             if self.current_cliamp_vendor_hash(flake) == got:
                 return False
-            self.log(f"\nvendorHash de cliamp desactualizado; aplicando {got} vía overrideAttrs y reintentando…")
+            self.log(f"\ncliamp vendorHash is outdated; applying {got} via overrideAttrs and retrying…")
             flake_path.write_text(self.set_cliamp_vendor_hash(flake, got))
             self.format_nix()
             attempts += 1
@@ -282,10 +282,10 @@ class AxUpdate:
         self.log(f"ax-update — repo: {self.repo}")
         self.log(f"Log: {self.log_path}")
         if not (self.repo / "flake.nix").exists():
-            return self.fail(f"no existe {self.repo}/flake.nix")
+            return self.fail(f"{self.repo}/flake.nix does not exist")
         _, dirty, _ = self.run_capture(["git", "status", "--porcelain"])
         if dirty.strip():
-            self.log("Cambios previos sin commitear (se conservan):")
+            self.log("Uncommitted pre-existing changes (kept as-is):")
             self.log(dirty.rstrip())
 
         try:
@@ -293,19 +293,19 @@ class AxUpdate:
             packages, flake, cur_bun, cur_cliamp = self.read_pins()
             changes = self.plan(cur_bun, cur_cliamp, latest_bun, latest_cliamp)
         except Exception as e:
-            return self.fail(f"consultando versiones/pins: {e}")
+            return self.fail(f"fetching versions/pins: {e}")
 
-        self.log(f"Pines actuales: Bun {cur_bun}, cliamp {cur_cliamp} (OpenCode viene de llm-agents#opencode, sin pin)")
+        self.log(f"Current pins: Bun {cur_bun}, cliamp {cur_cliamp} (OpenCode comes from llm-agents#opencode, unpinned)")
         if not changes:
-            self.log("Pins ya están en la última versión; solo se actualiza el flake.")
+            self.log("Pins are already at the latest version; only updating the flake.")
         else:
-            self.log("Cambios de pins a aplicar:")
+            self.log("Pin changes to apply:")
             for c in changes:
                 self.log(f"  - {c}")
         self.warn_opencode_lag(latest_opencode)
 
         if self.dry_run:
-            self.log("\n--dry-run: no se modificó nada.")
+            self.log("\n--dry-run: nothing was modified.")
             return 0
 
         try:
@@ -314,7 +314,7 @@ class AxUpdate:
             if is_newer(latest_cliamp, cur_cliamp):
                 flake = self.bump_cliamp_tag(flake, latest_cliamp)
         except Exception as e:
-            return self.fail(f"calculando hashes/aplicando pines: {e}")
+            return self.fail(f"computing hashes/applying pins: {e}")
 
         (self.repo / "modules/term/packages.nix").write_text(packages)
         (self.repo / "flake.nix").write_text(flake)
@@ -323,56 +323,56 @@ class AxUpdate:
         self.log("\n== nix flake update ==")
         rc, _ = self.run_stream(["nix", "flake", "update"])
         if rc != 0:
-            return self.fail("nix flake update falló")
+            return self.fail("nix flake update failed")
 
         self.warn_opencode_lag(latest_opencode)
         self.show_diff()
 
         if not self.confirm():
-            self.log("\nAbortado antes del switch. Los cambios quedan en el árbol de trabajo para revisarlos.")
+            self.log("\nAborted before switch. Changes are left in the working tree for review.")
             self.log(f"Log: {self.log_path}")
             return 1
 
         self.log("\n== nix flake check --no-build ==")
         rc, _ = self.run_stream(["nix", "flake", "check", "--no-build"])
         if rc != 0:
-            return self.fail("nix flake check falló")
+            return self.fail("nix flake check failed")
 
         if not self.build_with_vendor_repair():
-            return self.fail("el build falló (ver log; posible vendorHash u otro error no reparable automáticamente)")
+            return self.fail("build failed (see log; possibly vendorHash or another error that cannot be repaired automatically)")
 
-        self.log("\n== git diff --stat tras la reparación, si la hubo ==")
+        self.log("\n== git diff --stat after repair, if any ==")
         self.run_capture(["git", "diff", "--stat"])
 
         self.log("\n== home-manager switch --flake .#full ==")
         rc, _ = self.run_stream(["home-manager", "switch", "--flake", ".#full"])
         if rc != 0:
-            return self.fail("home-manager switch falló")
+            return self.fail("home-manager switch failed")
 
         if self.no_service_restart:
-            self.log("Omitido el reinicio del servicio de OpenCode (--no-service-restart).")
+            self.log("Skipped the OpenCode service restart (--no-service-restart).")
         else:
-            self.log("\n== Reiniciando servicio de OpenCode ==")
+            self.log("\n== Restarting OpenCode service ==")
             rc, _, _ = self.run_capture(["opencode", "service", "status"])
             if rc == 0:
                 rc2, _ = self.run_stream(["opencode", "service", "restart"])
                 if rc2 != 0:
-                    self.log("AVISO: el reinicio del servicio falló; reinícialo manualmente con `opencode service restart`.")
+                    self.log("WARNING: the service restart failed; restart it manually with `opencode service restart`.")
             else:
-                self.log("El servicio de OpenCode no parece estar corriendo; nada que reiniciar.")
+                self.log("The OpenCode service does not appear to be running; nothing to restart.")
 
-        self.log("\n== Versiones instaladas ==")
+        self.log("\n== Installed versions ==")
         for cmd in (["opencode", "--version"], ["bun", "--version"], ["cliamp", "--version"]):
             rc, out, _ = self.run_capture(cmd)
-            self.log(f"{cmd[0]}: {out.strip().splitlines()[0] if out.strip() else 'sin salida'}")
-        self.log(f"\nax-update completado. Log: {self.log_path}")
+            self.log(f"{cmd[0]}: {out.strip().splitlines()[0] if out.strip() else 'no output'}")
+        self.log(f"\nax-update completed. Log: {self.log_path}")
         return 0
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Actualiza el flake, los pins de Bun/cliamp y aplica home-manager switch. OpenCode viene de llm-agents#opencode.")
-    parser.add_argument("--dry-run", action="store_true", help="solo muestra qué cambiaría, sin tocar nada")
-    parser.add_argument("--yes", action="store_true", help="omite la confirmación antes del switch")
-    parser.add_argument("--no-service-restart", action="store_true", help="no reinicia el servicio de OpenCode al final")
+    parser = argparse.ArgumentParser(description="Updates the flake, the Bun/cliamp pins and applies home-manager switch. OpenCode comes from llm-agents#opencode.")
+    parser.add_argument("--dry-run", action="store_true", help="only shows what would change, without touching anything")
+    parser.add_argument("--yes", action="store_true", help="skip confirmation before switch")
+    parser.add_argument("--no-service-restart", action="store_true", help="do not restart the OpenCode service at the end")
     args = parser.parse_args()
     sys.exit(AxUpdate(args.dry_run, args.yes, args.no_service_restart).main())
