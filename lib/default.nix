@@ -41,7 +41,6 @@ in {
       pkgs.neovim
       pkgs.zoxide
       pkgs.fastfetch
-      pkgs.ffmpeg
       pkgs.lazygit
       pkgs.lazysql
       pkgs.cava

@@ -8,7 +8,7 @@ The terminal environment includes:
 
 - fish + starship, tmux
 - NvChad (nvim), lazygit, lazysql, yazi
-- zoxide, fastfetch, cava, ffmpeg, btop
+- zoxide, fastfetch, cava, btop
 - cliamp, bitwarden-cli, git/gh
 - OpenCode CLI + bundled config, presets and skills
 
