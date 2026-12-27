@@ -31,8 +31,6 @@
     ];
 in {
   configPaths = {
-    tmux = ./. + "/../tmux/tmux.conf";
-    tmuxMinimal = ./. + "/../tmux/minimal.conf";
     cliamp = ./. + "/../cliamp/config.toml";
   };
 

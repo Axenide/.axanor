@@ -1,4 +1,5 @@
 {
+  config,
   pkgs,
   lib,
   ...
@@ -12,11 +13,11 @@ in {
     mouse = true;
     baseIndex = 1;
     keyMode = "vi";
-    extraConfig =
-      builtins.readFile termCfg.configPaths.tmux
-      + "\n"
-      + builtins.readFile termCfg.configPaths.tmuxMinimal
-      + "\nset-option -g renumber-windows on\n";
+    extraConfig = ''
+      source-file ${config.home.homeDirectory}/.axanor/tmux/tmux.conf
+      source-file ${config.home.homeDirectory}/.axanor/tmux/minimal.conf
+      set-option -g renumber-windows on
+    '';
     plugins = termCfg.tmuxPlugins pkgs;
   };
 }
