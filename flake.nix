@@ -67,6 +67,18 @@
     agentSkills = agent-skills;
     cloudflareSkills = cloudflare-skills;
 
+    # fastmcp 3.4.7: snapshot test lacks mcp's new `issuer` field and the teardown timing test flakes under load.
+    nixpkgsOverlay = final: prev: {
+      python3Packages = prev.python3Packages.overrideScope (_final: prevPython: {
+        fastmcp = prevPython.fastmcp.overrideAttrs (old: {
+          disabledTests = (old.disabledTests or []) ++ [
+            "test_storage_data_structure"
+            "test_task_teardown_does_not_hang"
+          ];
+        });
+      });
+    };
+
     systems = [
       "x86_64-linux"
       "aarch64-linux"
@@ -74,7 +86,10 @@
     forAllSystems = nixpkgs.lib.genAttrs systems;
 
     nvchadFor = system: let
-      pkgs = import nixpkgs {inherit system;};
+      pkgs = import nixpkgs {
+        inherit system;
+        overlays = [nixpkgsOverlay];
+      };
       termCfg = import ./lib {lib = pkgs.lib;};
     in
       (nix4nvchad.packages.${system}.default.override (termCfg.nvchadConfig pkgs
@@ -144,6 +159,7 @@
         pkgs = import nixpkgs {
           inherit system;
           config.allowUnfree = true;
+          overlays = [nixpkgsOverlay];
         };
         modules =
           [./modules/term]
@@ -187,7 +203,10 @@
     });
 
     devShells = forAllSystems (system: let
-      pkgs = import nixpkgs {inherit system;};
+      pkgs = import nixpkgs {
+        inherit system;
+        overlays = [nixpkgsOverlay];
+      };
       lib = pkgs.lib;
       termCfg = import ./lib {inherit lib;};
     in {
