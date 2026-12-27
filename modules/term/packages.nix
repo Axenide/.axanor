@@ -48,7 +48,7 @@ in {
   ];
 
   xdg.configFile = {
-    "btop/btop.conf".source = termCfg.configPaths.btop;
+    "btop/btop.conf".source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.axanor/btop/btop.conf";
     "home-manager".source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.axanor";
   };
 }

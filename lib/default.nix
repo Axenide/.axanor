@@ -33,7 +33,6 @@ in {
   configPaths = {
     tmux = ./. + "/../tmux/tmux.conf";
     tmuxMinimal = ./. + "/../tmux/minimal.conf";
-    btop = ./. + "/../btop/btop.conf";
     cliamp = ./. + "/../cliamp/config.toml";
   };
 
