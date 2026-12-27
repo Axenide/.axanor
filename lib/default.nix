@@ -1,7 +1,12 @@
 {lib}: let
   inherit (builtins) readFile;
 
-  toolingPackages = pkgs:
+  toolingPackages = pkgs: let
+    # Pin LLVM 21: nixd 2.9.4 fails to build against LLVM 23; drop this once the locked nixpkgs includes the upstream pin.
+    nixd21 = (pkgs.callPackage (pkgs.path + "/pkgs/development/tools/language-servers/nixd/default.nix") {
+      llvmPackages = pkgs.llvmPackages_21;
+    }).nixd;
+  in
     with pkgs; [
       alejandra
       black
@@ -10,7 +15,7 @@
       go_latest
       imagemagick
       isort
-      nixd
+      nixd21
       mcp-nixos
       nodejs
       prettier
