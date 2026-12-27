@@ -21,15 +21,17 @@ Global agent rules live in `opencode/AGENTS.md`, inherited via `opencode/opencod
 
 - `flake.nix` — inputs/outputs. `mkHome { username, system, hostname, homeDirectory, stateVersion, extraModules }` builds a `homeManagerConfiguration` from `./modules/term` plus extras. Per-system derivations `nvchadFor`/`cliampFor`/`blenderMcpFor` are passed to modules as `termPkgs` via `extraSpecialArgs`; `packages.<system>.default` is nvchad.
 - `lib/default.nix` — pure config imported as `{ lib }`: `configPaths`, `extraPackages`, `toolingPackages`, `tmuxPlugins`, `nvchadConfig`, `secretsFile`.
-- `modules/term/` (imported by `default.nix`) — `fish.nix` (`programs.fish` incl. secrets workflow, `programs.starship`), `tmux.nix` (concatenates `tmux/tmux.conf` + `tmux/minimal.conf` into `extraConfig`), `nvim.nix`, `opencode.nix`, `packages.nix` (`home.packages`, session vars/paths, btop `xdg.configFile`), `activation.nix`.
+- `modules/term/` (imported by `default.nix`) — `fish.nix` (`programs.fish` shellInit/aliases/secrets workflow, `programs.starship`), `tmux.nix` (`extraConfig` shim `source-file`s the live `tmux/tmux.conf` + `tmux/minimal.conf` from the repo), `nvim.nix`, `opencode.nix`, `packages.nix` (`home.packages`, session vars/paths, btop `xdg.configFile`), `activation.nix`.
+- Trivial text config (JSON/JSONC, TOML, fish functions, btop) lives in the repo and reaches `$HOME` as out-of-store symlinks (`mkOutOfStoreSymlink` to `${config.home.homeDirectory}/.axanor/...`), so edits apply without a switch. Tmux reaches the same goal through the `source-file` shim because home-manager always generates `~/.config/tmux/tmux.conf` itself.
 - `cliamp/config.toml` is deliberately **not** `xdg.configFile`: cliamp rewrites it in place, which fails against a read-only store symlink.
 - Root `.gitignore` ignores only `/result` (the `home-manager build` symlink). Do not commit Nix store paths.
 
 ## Source of truth on every switch — edit the repo, not the live files
 
-All hooks are `entryAfter ["linkGeneration"]`:
+`~/.config/opencode/{opencode.jsonc, oh-my-opencode-slim.jsonc, AGENTS.md}`, `~/.config/starship.toml`, `~/.config/btop/btop.conf` and the `fish/functions/*.fish` files are out-of-store symlinks into this repo — editing the repo file is immediately live, no switch needed (the `removeStrayOpencodeJson` hook only deletes a stray `opencode.json`).
 
-- `syncOpencodeConfig` — overwrites `~/.config/opencode/{opencode.jsonc, oh-my-opencode-slim.jsonc, AGENTS.md}` from `opencode/` (and removes a stray `opencode.json`); other files there are left alone. Edit `opencode/`, never the live copies.
+All remaining hooks are `entryAfter ["linkGeneration"]`:
+
 - agent-skills — materializes `skills/` (all local skills) plus the pinned `cloudflare`/`wrangler`/`workers-best-practices` from the `cloudflare-skills` input into `~/.config/opencode/skills/`.
 - `installNvChad` — `rm -rf ~/.config/nvim` and replaces it from the nvchad package built from `nvim/nvchad-starter/`. Edit the starter, not `~/.config/nvim`.
 - `setupCliamp` — overwrites `~/.config/cliamp/config.toml` with the repo copy as a writable file, resetting runtime state on every switch.
@@ -40,7 +42,7 @@ All hooks are `entryAfter ["linkGeneration"]`:
 ## Adding things
 
 - **Tool**: add the nixpkgs package to `extraPackages` in `lib/default.nix` (wired into `home.packages` by `modules/term/packages.nix`). If it must also be in the dev shell and inside nvim, put it in `toolingPackages` instead — `extraPackages` already includes `toolingPackages`.
-- **Fish function**: add it inline in `programs.fish.functions` in `modules/term/fish.nix`; home-manager writes it to `~/.config/fish/functions/` — no `xdg.configFile` registration needed.
+- **Fish function**: add `fish/functions/<name>.fish` in the repo and register it in the `xdg.configFile."fish/functions/<name>.fish"` symlinks at the end of `modules/term/fish.nix` — it is live immediately, no switch needed. Only functions that must interpolate store paths (currently `cliamp-setup-*`) stay inline in `programs.fish.functions`.
 - **Skill**: drop `skills/<name>/SKILL.md` with frontmatter `name` matching the directory name; it auto-flows via agent-skills. Do not copy `skills/bubbletea-go-tui-builder/` as a template — it has no frontmatter.
 - **Slim preset**: edit `opencode/oh-my-opencode-slim.jsonc`; the active preset is its top-level `"preset"` field (presets/models change often — read the file rather than trusting any list).
 
