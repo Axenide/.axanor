@@ -1,0 +1,35 @@
+add_newline = false
+command_timeout = 1000
+format = "$directory$git_branch$git_state$git_status$cmd_duration$line_break$character"
+
+[character]
+error_symbol = "[✖](bold red)"
+success_symbol = "[»](bold red)"
+
+[cmd_duration]
+format = "[󱦟 $duration]($style)"
+style = "yellow"
+
+[directory]
+format = "[$path]($style) "
+read_only = " "
+style = "bold green"
+
+[git_branch]
+format = "[󰘬 $branch]($style)"
+style = "bold bright-black"
+
+[git_state]
+format = "\\([$state( $progress_current/$progress_total)]($style)\\) "
+style = "bold bright-black"
+
+[git_status]
+conflicted = ""
+deleted = ""
+format = " [$conflicted$untracked$modified$staged$renamed$deleted$ahead_behind$stashed ]($style)"
+modified = ""
+renamed = ""
+staged = ""
+stashed = "≡"
+style = "cyan"
+untracked = ""

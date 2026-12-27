@@ -1,4 +1,5 @@
 {
+  config,
   lib,
   termPkgs,
   ...
@@ -386,58 +387,7 @@
   programs.starship = {
     enable = true;
     enableFishIntegration = true;
-
-    settings = {
-      add_newline = false;
-      command_timeout = 1000;
-
-      format = lib.concatStrings [
-        "$directory"
-        "$git_branch"
-        "$git_state"
-        "$git_status"
-        "$cmd_duration"
-        "$line_break"
-        "$character"
-      ];
-
-      character = {
-        success_symbol = "[»](bold red)";
-        error_symbol = "[✖](bold red)";
-      };
-
-      directory = {
-        read_only = " ";
-        format = "[$path]($style) ";
-        style = "bold green";
-      };
-
-      git_branch = {
-        format = "[󰘬 $branch]($style)";
-        style = "bold bright-black";
-      };
-
-      git_status = {
-        format = " [$conflicted$untracked$modified$staged$renamed$deleted$ahead_behind$stashed ]($style)";
-        style = "cyan";
-        conflicted = "";
-        untracked = "";
-        modified = "";
-        staged = "";
-        renamed = "";
-        deleted = "";
-        stashed = "≡";
-      };
-
-      git_state = {
-        format = "\\([$state( $progress_current/$progress_total)]($style)\\) ";
-        style = "bold bright-black";
-      };
-
-      cmd_duration = {
-        format = "[󱦟 $duration]($style)";
-        style = "yellow";
-      };
-    };
   };
+
+  xdg.configFile."starship.toml".source = config.lib.file.mkOutOfStoreSymlink "${config.home.homeDirectory}/.axanor/starship/starship.toml";
 }
