@@ -29,10 +29,11 @@ def is_newer(latest, current):
 
 
 class AxUpdate:
-    def __init__(self, dry_run, yes, no_service_restart):
+    def __init__(self, dry_run, yes, no_service_restart, restart_service):
         self.dry_run = dry_run
         self.yes = yes
         self.no_service_restart = no_service_restart
+        self.restart_service = restart_service
         stamp = datetime.now().strftime("%Y%m%d-%H%M%S")
         self.log_path = Path(f"/tmp/ax-update-{stamp}.log")
         self.log_path.touch()
@@ -349,8 +350,8 @@ class AxUpdate:
         if rc != 0:
             return self.fail("home-manager switch failed")
 
-        if self.no_service_restart:
-            self.log("Skipped the OpenCode service restart (--no-service-restart).")
+        if not self.restart_service or self.no_service_restart:
+            self.log("OpenCode service not restarted; restart it manually when ready with: opencode service restart")
         else:
             self.log("\n== Restarting OpenCode service ==")
             rc, _, _ = self.run_capture(["opencode", "service", "status"])
@@ -373,6 +374,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Updates the flake, the Bun/cliamp pins and applies home-manager switch. OpenCode comes from llm-agents#opencode.")
     parser.add_argument("--dry-run", action="store_true", help="only shows what would change, without touching anything")
     parser.add_argument("--yes", action="store_true", help="skip confirmation before switch")
-    parser.add_argument("--no-service-restart", action="store_true", help="do not restart the OpenCode service at the end")
+    parser.add_argument("--no-service-restart", action="store_true", help="do not restart the OpenCode service at the end (this is the default)")
+    parser.add_argument("--restart-service", action="store_true", help="restart the OpenCode service at the end (off by default; restart is manual)")
     args = parser.parse_args()
-    sys.exit(AxUpdate(args.dry_run, args.yes, args.no_service_restart).main())
+    sys.exit(AxUpdate(args.dry_run, args.yes, args.no_service_restart, args.restart_service).main())
