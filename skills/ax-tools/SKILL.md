@@ -20,7 +20,7 @@ In these examples, `tool` stands for the project's CLI name.
 | Command | Behavior |
 | --- | --- |
 | `tool skill` | Print the complete canonical `SKILL.md` verbatim, including front matter. |
-| `tool docs` | Print the canonical docs index. Put a short navigation guide and working examples in the index itself. |
+| `tool docs` | Print the canonical docs index. The index doubles as the landing page for humans browsing the same tree in a browser, so keep it free of instructions for navigating the documentation itself (see below); working product examples belong in it. |
 | `tool docs <topic>` | Print the full Markdown page for a stable topic name, normally its filename without `.md`. Make the agent guide available as `tool docs skill` if that name is free. |
 | `tool docs find <query>` | Search the bundled Markdown for literal text, ignoring case. Print matching lines as `topic:line: text`, with 1-based line numbers and deterministic ordering by topic and line. |
 
@@ -28,13 +28,29 @@ List the commands in top-level help and show valid topics in `tool docs --help`.
 
 Keep successful stdout usable in pipes: no banners, color, pager, or startup logs. Send errors to stderr. Unless the project has an established convention, use exit `0` for success or help, `1` for no matches or an output error, and `2` for invalid usage.
 
+## Separate the agent guide from the reference docs
+
+Two layers, two audiences — do not merge them:
+
+- **Agent guide** (`tool skill`): meta-instructions for agents — how to discover and read the bundled documentation and inspect the bundled source. This is the only place that teaches documentation navigation.
+- **Reference docs** (`tool docs <topic>`): the content itself, written for whoever is reading it right now, human in a browser or agent in a terminal. Product usage (how to operate the tool's own domain commands) belongs here; instructions for navigating the documentation itself ("run `tool docs` and check the index", topic-name trivia, offline-bundle mechanics) do not. A command-reference page that documents the `docs`/`source`/`skill` commands as product commands is fine — that is reference, not navigation.
+
+Placement: keep the repository root clean. The agent guide may live inside the docs tree (e.g. `docs/skill.md`) when that makes embedding simpler, but then mark it agent-only (metadata or an HTML comment), keep it out of the human-readable contents/navigation, and exclude it when publishing the wiki. If it lives outside the docs tree, wire its topic mapping explicitly and check reserved-name collisions (`find`, `skill`) either way. Mention the commands in the project README and top-level help for discoverability; the navigation tutorial itself lives only in the agent guide.
+
+## Keep the docs tree publishable as a human wiki
+
+- Make the docs directory a self-contained tree: plain Markdown, each page starting with a single `#` heading, links relative between pages only (no links escaping the tree except bundled data files such as a JSON schema), and the index page (often `README.md`) as the landing page listing the contents.
+- The same tree serves three readers without changes: the installed binary offline, agents via `tool docs`, and humans via a browser. Write pages for the current reader, never assuming a terminal: no "browse this documentation by running..." instructions in reference pages or the index.
+- Publishing later should be a configuration step, not a rewrite: any static generator that renders a Markdown folder (MkDocs, GitHub Pages, ...) or a GitHub Wiki (copy the tree, rename the index to `Home.md`) should work as-is. The agent-only guide page is the one exclusion.
+- When adding a page, list it in the index contents (the agent-only guide excepted) and keep heading anchors simple (lowercase words and hyphens) so links work across renderers.
+
 ## Implementation
 
 - Embed the source docs at build time or include them as versioned package resources. Resolve resources from the installed artifact, never the user's current directory, a source checkout, or a URL.
 - Dispatch these commands before starting the application, opening sockets, initializing graphics, or requiring credentials. They should work in a minimal environment.
 - Use an allowlisted topic-to-resource mapping or derive one from the bundled manifest. Do not interpret a topic as an arbitrary filesystem path. Check for collisions with reserved names such as `find` and `skill`.
 - Use the same bundle for listing, reading, and searching. Prefer a simple line-by-line search to adding a search engine or index for a small Markdown corpus.
-- Document the commands in the project README and docs index. Add a short CLI navigation note to the project's agent guide so an agent that starts with `tool skill` knows where to go next.
+- Mention the commands in the project README and top-level help. Keep the navigation tutorial in the project's agent guide so an agent that starts with `tool skill` knows where to go next; do not put documentation-navigation instructions in the docs index or reference pages (see above).
 
 ## Let agents inspect the bundled source
 
@@ -60,3 +76,4 @@ Make the capability discoverable. Mention it in top-level help, in the docs inde
 2. Check that help makes the commands discoverable. Verify mixed-case and multiword docs search, stable ordering, correct line numbers, empty queries, no matches, and unknown topics. For `source`, verify root and subtree listing, ranged and truncated reads, regex search, invalid regexes, missing files, directory-as-file errors, and path traversal attempts. Ensure tests use stable anchors and error cases rather than freezing the topic list, file inventory, or exact source contents beyond a few known lines.
 3. Build or install the artifact as users receive it, then run the commands from an empty directory with no checkout and no running application. Use an offline or minimal environment where practical. Verify that nothing tries to start the application.
 4. Audit the `source` snapshot from the built artifact: confirm intended files are present, excluded paths are absent, and no secrets ship. Record the binary size before and after adding the snapshot. Run the project's normal checks and report which artifact was tested and whether it was installed, rather than assuming an existing global executable has been updated.
+5. Grep the docs tree for documentation-navigation instructions (`tool docs`, `tool source`, `tool skill` used to *browse the documentation*, bundled/offline framing). Outside the agent guide and the command-reference page, there should be none; confirm intra-docs links are relative, each page starts with one `#` heading, the index contents list every reference page, and the agent-only guide is marked for exclusion from wiki publishing.
