@@ -1,5 +1,5 @@
 ---
-name: ax-quitecture
+name: ax-chitecture
 description: >-
   Design, review, and incrementally refactor software with
   Domain-Driven Design (DDD), SOLID, KISS, DRY, and YAGNI.
@@ -11,7 +11,7 @@ description: >-
   harder. Skip routine edits with no design question.
 ---
 
-# ax-quitecture
+# ax-chitecture
 
 Make the next real change easier to get right. Start with one behavior someone
 cares about. Find the rule behind it, the code that owns it, and the evidence

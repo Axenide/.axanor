@@ -8,7 +8,7 @@
 
 ## Architecture & Code Quality
 
-- You MUST load and follow the `ax-quitecture` skill before planning, writing, modifying, or refactoring code.
+- You MUST load and follow the `ax-chitecture` skill before planning, writing, modifying, or refactoring code.
 - Treat its architectural principles and guidelines as mandatory throughout the entire task, not merely as a final review checklist.
 - Apply its principles proportionally to the scope and complexity of the task. Avoid unnecessary abstractions and overengineering.
 - If the skill is unavailable, explicitly inform the user. Do NOT silently skip it.
