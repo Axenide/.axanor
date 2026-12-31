@@ -261,7 +261,7 @@
         extraModules = [./modules/nixmux.nix];
         nixpkgsOverlays = [nixmuxOverlay];
         termPkgsOverlays = [nixmuxOverlay];
-        homePackagesFilter = ps: builtins.filter (p: (p.pname or "") != "coreutils") ps;
+        homePackagesFilter = ps: builtins.filter (p: !builtins.elem (p.pname or "") ["coreutils" "bash" "bash-interactive"]) ps;
       };
     desktopCfg = desktopFor "x86_64-linux";
   in {
