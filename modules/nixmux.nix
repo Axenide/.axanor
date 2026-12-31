@@ -33,5 +33,7 @@
     '';
   };
 
+  programs.fish.generateCompletions = false;
+
   programs.starship.enableBashIntegration = true;
 }
