@@ -7,6 +7,7 @@
   home.sessionVariables = {
     LESSHISTFILE = "-";
     PULSE_SERVER = "tcp:127.0.0.1:4713";
+    USER = "adriano";
   };
 
   home.file.".asoundrc".text = "pcm.!default {\n  type pulse\n}\n\nctl.!default {\n  type pulse\n}\n";
