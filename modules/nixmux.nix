@@ -4,7 +4,10 @@
 }: {
   home.backupFileExtension = "pre-hm";
 
-  home.packages = [pkgs.xdg-user-dirs];
+  home.packages = [
+    pkgs.bash-completion
+    pkgs.xdg-user-dirs
+  ];
 
   home.sessionVariables = {
     LESSHISTFILE = "-";
@@ -14,29 +17,29 @@
 
   home.file.".asoundrc".text = "pcm.!default {\n  type pulse\n}\n\nctl.!default {\n  type pulse\n}\n";
 
-  programs.bash = {
-    enable = true;
-    shellAliases = {
-      df = "df -h";
-      diff = "diff --color=auto";
-      du = "du -h";
-      free = "free -h";
-      grep = "grep --color=auto";
-      l = "ls -CF";
-      la = "ls -A";
-      ll = "ls -lah";
-      ls = "ls --color=auto --group-directories-first";
-      mkdir = "mkdir -pv";
-      mv = "mv -i";
-      q = "exit";
-      rm = "rm -i";
-    };
-    initExtra = ''
-      export PAGER="''${PAGER:-less}"
-    '';
-  };
+  home.file.".bash_profile".text = ''
+    [ -f "$HOME/.bashrc" ] && . "$HOME/.bashrc"
+  '';
 
-  programs.fish.generateCompletions = false;
-
-  programs.starship.enableBashIntegration = true;
+  home.file.".bashrc".text = ''
+    alias df='df -h'
+    alias diff='diff --color=auto'
+    alias du='du -h'
+    alias free='free -h'
+    alias grep='grep --color=auto'
+    alias l='ls -CF'
+    alias la='ls -A'
+    alias ll='ls -lah'
+    alias ls='ls --color=auto --group-directories-first'
+    alias mkdir='mkdir -pv'
+    alias mv='mv -i'
+    alias q='exit'
+    alias rm='rm -i'
+    export PAGER="''${PAGER:-less}"
+    if [[ ! -v BASH_COMPLETION_VERSINFO ]]; then
+      . "${pkgs.bash-completion}/etc/profile.d/bash_completion.sh"
+    fi
+    [ -f "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh" ] && . "$HOME/.nix-profile/etc/profile.d/hm-session-vars.sh"
+    command -v starship >/dev/null 2>&1 && eval "$(starship init bash --print-full-init)"
+  '';
 }
