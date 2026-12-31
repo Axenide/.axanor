@@ -1,0 +1,4 @@
+{
+  username = "nixmux";
+  hostname = "nixmux";
+}

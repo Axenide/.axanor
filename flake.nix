@@ -192,6 +192,15 @@
         username = termHost.username;
         hostname = termHost.hostname;
       };
+    nixmuxHost = import ./hosts/nixmux.nix;
+    nixmuxFor = system:
+      mkHome {
+        inherit system;
+        username = nixmuxHost.username;
+        hostname = nixmuxHost.hostname;
+        homeDirectory = "/home";
+        extraModules = [./modules/nixmux.nix];
+      };
     desktopCfg = desktopFor "x86_64-linux";
   in {
     packages = forAllSystems (system: {
@@ -221,6 +230,9 @@
         "${desktopHost.username}" = desktopCfg;
         "${desktopHost.username}@${desktopHost.hostname}" = desktopCfg;
         term = termFor "x86_64-linux";
+        nixmux = nixmuxFor "aarch64-linux";
+        "nixmux-aarch64-linux" = nixmuxFor "aarch64-linux";
+        "${nixmuxHost.username}@${nixmuxHost.hostname}" = nixmuxFor "aarch64-linux";
       }
       // lib.optionalAttrs (termHost.hostname != null) {
         "${termHost.username}@${termHost.hostname}" = termFor "x86_64-linux";
