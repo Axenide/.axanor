@@ -86,6 +86,9 @@
     };
 
     nixmuxOverlay = _final: prev: {
+      mcp-nixos = prev.mcp-nixos.overrideAttrs (_old: {
+        doInstallCheck = false;
+      });
       python3Packages = prev.python3Packages.overrideScope (_f: p: {
         fastmcp = p.fastmcp.overrideAttrs (_old: {
           doInstallCheck = false;
