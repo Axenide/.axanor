@@ -2,6 +2,8 @@
   pkgs,
   ...
 }: {
+  home.backupExtension = "pre-hm";
+
   home.packages = [pkgs.xdg-user-dirs];
 
   home.sessionVariables = {
