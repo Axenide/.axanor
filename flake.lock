@@ -79,25 +79,28 @@
         "type": "github"
       }
     },
-    "cliamp": {
-      "inputs": {
-        "nixpkgs": [
-          "nixpkgs"
-        ]
-      },
+    "cliampBinAmd64": {
+      "flake": false,
       "locked": {
-        "lastModified": 1797794611,
-        "narHash": "sha256-4EBjF1iJYoy332CybQof9zCtyV8ogjW37RzGZe01pjI=",
-        "owner": "bjarneo",
-        "repo": "cliamp",
-        "rev": "a10f10f5f08225dd9b38bc88b64eb6b4b26215da",
-        "type": "github"
+        "narHash": "sha256-yn5nF3EwWrEzT81sYO6m4H4ONSJBO7eFGk97lQ4yyuE=",
+        "type": "file",
+        "url": "https://github.com/bjarneo/cliamp/releases/latest/download/cliamp-linux-amd64"
       },
       "original": {
-        "owner": "bjarneo",
-        "ref": "v3.1.0",
-        "repo": "cliamp",
-        "type": "github"
+        "type": "file",
+        "url": "https://github.com/bjarneo/cliamp/releases/latest/download/cliamp-linux-amd64"
+      }
+    },
+    "cliampBinArm64": {
+      "flake": false,
+      "locked": {
+        "narHash": "sha256-7kuZlDbr/ZY3WRFAQl/VBRzn+ekyOTTUxthz/Mtqjss=",
+        "type": "file",
+        "url": "https://github.com/bjarneo/cliamp/releases/latest/download/cliamp-linux-arm64"
+      },
+      "original": {
+        "type": "file",
+        "url": "https://github.com/bjarneo/cliamp/releases/latest/download/cliamp-linux-arm64"
       }
     },
     "cloudflare-skills": {
@@ -255,7 +258,8 @@
         "agent-skills": "agent-skills",
         "axworker": "axworker",
         "blender-mcp": "blender-mcp",
-        "cliamp": "cliamp",
+        "cliampBinAmd64": "cliampBinAmd64",
+        "cliampBinArm64": "cliampBinArm64",
         "cloudflare-skills": "cloudflare-skills",
         "home-manager": "home-manager",
         "llm-agents": "llm-agents",

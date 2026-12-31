@@ -21,9 +21,14 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    cliamp = {
-      url = "github:bjarneo/cliamp/v3.1.0";
-      inputs.nixpkgs.follows = "nixpkgs";
+    cliampBinAmd64 = {
+      url = "https://github.com/bjarneo/cliamp/releases/latest/download/cliamp-linux-amd64";
+      flake = false;
+    };
+
+    cliampBinArm64 = {
+      url = "https://github.com/bjarneo/cliamp/releases/latest/download/cliamp-linux-arm64";
+      flake = false;
     };
 
     axworker = {
@@ -54,7 +59,8 @@
     nix4nvchad,
     agent-skills,
     llm-agents,
-    cliamp,
+    cliampBinAmd64,
+    cliampBinArm64,
     axworker,
     ytmusic,
     cloudflare-skills,
@@ -109,10 +115,43 @@
 
     cliampFor = system: let
       pkgs = import nixpkgs {inherit system;};
+      binSrcs = {
+        x86_64-linux = cliampBinAmd64;
+        aarch64-linux = cliampBinArm64;
+      };
+      alsaPluginDir = pkgs.symlinkJoin {
+        name = "cliamp-alsa-plugins";
+        paths = [
+          "${pkgs.alsa-plugins}/lib/alsa-lib"
+          "${pkgs.pipewire}/lib/alsa-lib"
+        ];
+      };
     in
-      pkgs.callPackage (cliamp + "/nix/package.nix") {
-        buildGoModule = pkgs.buildGoModule.override {go = pkgs.go_1_27;};
-        version = "3.1.0";
+      pkgs.stdenvNoCC.mkDerivation {
+        pname = "cliamp";
+        version = "latest";
+        src = binSrcs.${system} or (throw "cliamp: unsupported system ${system}");
+        dontUnpack = true;
+        nativeBuildInputs = [
+          pkgs.autoPatchelfHook
+          pkgs.makeWrapper
+        ];
+        buildInputs = [pkgs.alsa-lib];
+        installPhase = ''
+          install -Dm755 "$src" "$out/bin/cliamp"
+        '';
+        postFixup = ''
+          wrapProgram "$out/bin/cliamp" \
+            --prefix PATH : ${pkgs.lib.makeBinPath [pkgs.ffmpeg-headless pkgs.yt-dlp]} \
+            --set-default ALSA_PLUGIN_DIR ${alsaPluginDir}
+        '';
+        meta = {
+          description = "Retro terminal music player inspired by Winamp";
+          homepage = "https://github.com/bjarneo/cliamp";
+          license = pkgs.lib.licenses.mit;
+          mainProgram = "cliamp";
+          platforms = ["x86_64-linux" "aarch64-linux"];
+        };
       };
 
     axworkerFor = system: let
