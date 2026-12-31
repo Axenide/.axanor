@@ -8,7 +8,7 @@
 
   home.packages = [
     pkgs.bash-completion
-    pkgs.python3
+    pkgs.python3Minimal
     pkgs.xdg-user-dirs
   ];
 
