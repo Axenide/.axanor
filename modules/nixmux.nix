@@ -4,6 +4,8 @@
 }: {
   home.backupFileExtension = "pre-hm";
 
+  programs.fish.generateCompletions = false;
+
   home.packages = [
     pkgs.bash-completion
     pkgs.xdg-user-dirs
