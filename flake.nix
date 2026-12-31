@@ -93,6 +93,9 @@
         fastmcp = p.fastmcp.overrideAttrs (_old: {
           doInstallCheck = false;
         });
+        fastmcp-slim = p.fastmcp-slim.overrideAttrs (_old: {
+          doInstallCheck = false;
+        });
       });
     };
 
@@ -102,10 +105,10 @@
     ];
     forAllSystems = nixpkgs.lib.genAttrs systems;
 
-    nvchadFor = system: let
+    nvchadFor = system: extraOverlays: let
       pkgs = import nixpkgs {
         inherit system;
-        overlays = [nixpkgsOverlay];
+        overlays = [nixpkgsOverlay] ++ extraOverlays;
       };
       termCfg = import ./lib {lib = pkgs.lib;};
     in
@@ -173,8 +176,11 @@
         install -Dm644 ./axworker/axworker.wasm "$out/axworker.wasm"
       '';
 
-    blenderMcpFor = system: let
-      pkgs = import nixpkgs {inherit system;};
+    blenderMcpFor = system: extraOverlays: let
+      pkgs = import nixpkgs {
+        inherit system;
+        overlays = extraOverlays;
+      };
     in
       pkgs.python3Packages.buildPythonApplication {
         pname = "blender-mcp";
@@ -189,10 +195,10 @@
         ];
       };
 
-    termPkgsFor = system: {
-      nvchad = nvchadFor system;
+    termPkgsFor = system: extraOverlays: {
+      nvchad = nvchadFor system extraOverlays;
       cliamp = cliampFor system;
-      blenderMcp = blenderMcpFor system;
+      blenderMcp = blenderMcpFor system extraOverlays;
       axworker = axworkerFor system;
       ytmusicWasm = ytmusic + "/ytmusic.wasm";
     };
@@ -205,6 +211,7 @@
       stateVersion ? "26.05",
       extraModules ? [],
       nixpkgsOverlays ? [],
+      termPkgsOverlays ? [],
     }:
       home-manager.lib.homeManagerConfiguration {
         pkgs = import nixpkgs {
@@ -224,7 +231,7 @@
             }
           ];
         extraSpecialArgs = {
-          termPkgs = termPkgsFor system;
+          termPkgs = termPkgsFor system termPkgsOverlays;
           inherit llmAgents agentSkills cloudflareSkills;
         };
       };
@@ -252,15 +259,16 @@
         homeDirectory = "/home";
         extraModules = [./modules/nixmux.nix];
         nixpkgsOverlays = [nixmuxOverlay];
+        termPkgsOverlays = [nixmuxOverlay];
       };
     desktopCfg = desktopFor "x86_64-linux";
   in {
     packages = forAllSystems (system: {
-      nvchad = nvchadFor system;
+      nvchad = nvchadFor system [];
       cliamp = cliampFor system;
-      blender-mcp = blenderMcpFor system;
+      blender-mcp = blenderMcpFor system [];
       axworker = axworkerFor system;
-      default = nvchadFor system;
+      default = nvchadFor system [];
     });
 
     devShells = forAllSystems (system: let
