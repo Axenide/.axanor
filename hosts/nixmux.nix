@@ -1,4 +1,4 @@
 {
-  username = "nixmux";
+  username = "adriano";
   hostname = "nixmux";
 }

@@ -7,7 +7,7 @@ Global agent rules live in `opencode/AGENTS.md`, inherited via `opencode/opencod
 ## Profiles and verification
 
 - `home-manager switch --flake .#full` (bare `--flake .` also works: selects `"<user>@<host>"`) and `home-manager switch --flake .#term`.
-- `home-manager switch --flake .#nixmux` is the same `term` module set adapted for the Termux/Nixmux proot on the phone (aarch64-linux, user `nixmux`, home `/home`); it adds `modules/nixmux.nix` via `extraModules`.
+- `home-manager switch --flake .#nixmux` is the same `term` module set adapted for the Termux/Nixmux proot on the phone (aarch64-linux, HM username `adriano`, home `/home`; the proot OS user stays `nixmux`); it adds `modules/nixmux.nix` via `extraModules`.
 - Architecture is selected by attribute suffix (`term-x86_64-linux`, `full-aarch64-linux`, …); unsuffixed `term`/`full` default to `x86_64-linux`. Pure flake eval cannot auto-detect the system (`builtins.currentSystem` is stripped), so do not try to make `#term` auto-detect.
 - Trap: today `#full` and `#term` build the **same** module set. `mkHome` accepts `extraModules`, but neither `desktopFor` nor `termFor` passes any, and its `hostname` argument is unused in the body — host files only drive attribute alias names (`full`/`"<user>"`/`"<user>@<host>"`, `term`, plus `"<user>@<host>"` only when `hosts/term.nix` sets a hostname). Desktop extras would go through `extraModules` in `desktopFor`.
 - Shared modules must never hardcode a username or system; use `config.home.homeDirectory` and `$HOME`. Concrete `username`/`hostname` live only in `hosts/<device>.nix`.
