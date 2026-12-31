@@ -4,6 +4,7 @@
   lib,
   termPkgs,
   llmAgents,
+  homePackagesFilter,
   ...
 }: let
   termCfg = import ../../lib {inherit lib;};
@@ -32,7 +33,7 @@
     '';
   };
 in {
-  home.packages = termCfg.extraPackages pkgs ++ [bunPkg termPkgs.nvchad llmAgents.packages.${pkgs.stdenv.hostPlatform.system}.opencode termPkgs.cliamp termPkgs.blenderMcp];
+  home.packages = homePackagesFilter (termCfg.extraPackages pkgs ++ [bunPkg termPkgs.nvchad llmAgents.packages.${pkgs.stdenv.hostPlatform.system}.opencode termPkgs.cliamp termPkgs.blenderMcp]);
 
   home.sessionVariables = {
     TERMINAL = "kitty";

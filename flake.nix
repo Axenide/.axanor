@@ -212,6 +212,7 @@
       extraModules ? [],
       nixpkgsOverlays ? [],
       termPkgsOverlays ? [],
+      homePackagesFilter ? (ps: ps),
     }:
       home-manager.lib.homeManagerConfiguration {
         pkgs = import nixpkgs {
@@ -232,7 +233,7 @@
           ];
         extraSpecialArgs = {
           termPkgs = termPkgsFor system termPkgsOverlays;
-          inherit llmAgents agentSkills cloudflareSkills;
+          inherit llmAgents agentSkills cloudflareSkills homePackagesFilter;
         };
       };
 
@@ -260,6 +261,7 @@
         extraModules = [./modules/nixmux.nix];
         nixpkgsOverlays = [nixmuxOverlay];
         termPkgsOverlays = [nixmuxOverlay];
+        homePackagesFilter = ps: builtins.filter (p: (p.pname or "") != "coreutils") ps;
       };
     desktopCfg = desktopFor "x86_64-linux";
   in {
