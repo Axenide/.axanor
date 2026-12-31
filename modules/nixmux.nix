@@ -2,7 +2,7 @@
   pkgs,
   ...
 }: {
-  home.backupExtension = "pre-hm";
+  home.backupFileExtension = "pre-hm";
 
   home.packages = [pkgs.xdg-user-dirs];
 
