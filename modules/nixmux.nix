@@ -8,14 +8,28 @@
 
   home.packages = [
     pkgs.bash-completion
+    pkgs.openssh
     pkgs.python3Minimal
     pkgs.xdg-user-dirs
   ];
 
+  home.sessionPath = ["$HOME/.local/bin"];
+
   home.sessionVariables = {
+    BROWSER = "/home/.local/bin/xdg-open";
     LESSHISTFILE = "-";
     PULSE_SERVER = "tcp:127.0.0.1:4713";
     USER = "adriano";
+  };
+
+  home.file.".local/bin/xdg-open" = {
+    executable = true;
+    text = ''
+      #!/bin/sh
+      url="$1"
+      [ -n "$url" ] || exit 1
+      ssh -p 8022 -o BatchMode=yes -o ConnectTimeout=5 -o StrictHostKeyChecking=accept-new -i "$HOME/.ssh/id_ed25519" u0_a397@localhost termux-open-url "$url" 2>/dev/null || printf '%s\n' "$url" >&2
+    '';
   };
 
   home.file.".asoundrc".text = "pcm.!default {\n  type pulse\n}\n\nctl.!default {\n  type pulse\n}\n";
