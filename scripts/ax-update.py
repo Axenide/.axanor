@@ -132,8 +132,8 @@ class AxUpdate:
         cliamp = re.search(r"(\d+\.\d+\.\d+)", cliamp_rel["tag_name"]).group(1)
         self.log(f"OpenCode latest on npm: {opencode_npm}")
         self.log(f"Bun latest:             {bun}")
-        self.log(f"cliamp latest:          {cliamp}")
-        return opencode_npm, bun, cliamp
+        self.log(f"cliamp latest:          {cliamp} (via release flake inputs)")
+        return opencode_npm, bun
 
     def warn_opencode_lag(self, npm_latest):
         expr = (
@@ -155,16 +155,13 @@ class AxUpdate:
         packages = (self.repo / "modules/term/packages.nix").read_text()
         flake = (self.repo / "flake.nix").read_text()
         cur_bun = re.search(r'bunVersion = "([^"]+)";', packages).group(1)
-        tag = re.search(r"github:bjarneo/cliamp/(v[\d.]+)", flake).group(1)
-        return packages, flake, cur_bun, tag.lstrip("v")
+        return packages, flake, cur_bun
 
     @staticmethod
-    def plan(cur_bun, cur_cliamp, latest_bun, latest_cliamp):
+    def plan(cur_bun, latest_bun):
         changes = []
         if is_newer(latest_bun, cur_bun):
             changes.append(f"Bun {cur_bun} -> {latest_bun}")
-        if is_newer(latest_cliamp, cur_cliamp):
-            changes.append(f"cliamp {cur_cliamp} -> {latest_cliamp}")
         return changes
 
     def bump_bun(self, text, version):
@@ -191,51 +188,6 @@ class AxUpdate:
         )
         return text
 
-    @staticmethod
-    def cliamp_block(flake):
-        start = flake.index("cliampFor = system:")
-        end = flake.index("axworkerFor", start)
-        return start, end
-
-    def bump_cliamp_tag(self, flake, version):
-        flake = self.replace_once(
-            flake,
-            r"github:bjarneo/cliamp/v[\d.]+",
-            f"github:bjarneo/cliamp/v{version}",
-            "cliamp input tag",
-        )
-        start, end = self.cliamp_block(flake)
-        block = flake[start:end]
-        block = self.replace_once(block, r'version = "[^"]+";', f'version = "{version}";', "cliamp version")
-        return flake[:start] + block + flake[end:]
-
-    def set_cliamp_vendor_hash(self, flake, vendor_hash):
-        start, end = self.cliamp_block(flake)
-        block = flake[start:end]
-        if "vendorHash" in block:
-            block = self.replace_once(
-                block, r'vendorHash = "[^"]+";', f'vendorHash = "{vendor_hash}";', "cliamp vendorHash"
-            )
-        else:
-            block = block.replace("pkgs.callPackage", "(pkgs.callPackage", 1)
-            idx = block.rfind("};")
-            if idx == -1:
-                raise RuntimeError("could not find the end of cliampFor to apply overrideAttrs")
-            block = (
-                block[:idx]
-                + '}).overrideAttrs (_: {\n'
-                + f'        vendorHash = "{vendor_hash}";\n'
-                + "      });"
-                + block[idx + 2 :]
-            )
-        return flake[:start] + block + flake[end:]
-
-    def current_cliamp_vendor_hash(self, flake):
-        start, end = self.cliamp_block(flake)
-        block = flake[start:end]
-        m = re.search(r'vendorHash = "(sha256-[^"]+)";', block)
-        return m.group(1) if m else None
-
     def format_nix(self):
         if shutil.which("alejandra"):
             self.run_capture(
@@ -257,27 +209,10 @@ class AxUpdate:
         reply = input("Apply with home-manager switch? [y/N] ")
         return reply.strip().lower().startswith("y")
 
-    def build_with_vendor_repair(self):
-        attempts = 0
-        while True:
-            self.log("\n== home-manager build (pre-switch validation) ==")
-            rc, output = self.run_stream(["home-manager", "build", "--flake", ".#full"])
-            if rc == 0:
-                return True
-            if attempts >= 2:
-                return False
-            m = re.search(r"got:\s*(sha256-[A-Za-z0-9+/=]+)", output)
-            if not m:
-                return False
-            got = m.group(1)
-            flake_path = self.repo / "flake.nix"
-            flake = flake_path.read_text()
-            if self.current_cliamp_vendor_hash(flake) == got:
-                return False
-            self.log(f"\ncliamp vendorHash is outdated; applying {got} via overrideAttrs and retrying…")
-            flake_path.write_text(self.set_cliamp_vendor_hash(flake, got))
-            self.format_nix()
-            attempts += 1
+    def build_validation(self):
+        self.log("\n== home-manager build (pre-switch validation) ==")
+        rc, _ = self.run_stream(["home-manager", "build", "--flake", ".#full"])
+        return rc == 0
 
     def main(self):
         self.log(f"ax-update — repo: {self.repo}")
@@ -290,13 +225,13 @@ class AxUpdate:
             self.log(dirty.rstrip())
 
         try:
-            latest_opencode, latest_bun, latest_cliamp = self.fetch_latest()
-            packages, flake, cur_bun, cur_cliamp = self.read_pins()
-            changes = self.plan(cur_bun, cur_cliamp, latest_bun, latest_cliamp)
+            latest_opencode, latest_bun = self.fetch_latest()
+            packages, flake, cur_bun = self.read_pins()
+            changes = self.plan(cur_bun, latest_bun)
         except Exception as e:
             return self.fail(f"fetching versions/pins: {e}")
 
-        self.log(f"Current pins: Bun {cur_bun}, cliamp {cur_cliamp} (OpenCode comes from llm-agents#opencode, unpinned)")
+        self.log(f"Current pins: Bun {cur_bun} (OpenCode comes from llm-agents#opencode, unpinned; cliamp follows the latest release via flake inputs)")
         if not changes:
             self.log("Pins are already at the latest version; only updating the flake.")
         else:
@@ -312,8 +247,6 @@ class AxUpdate:
         try:
             if is_newer(latest_bun, cur_bun):
                 packages = self.bump_bun(packages, latest_bun)
-            if is_newer(latest_cliamp, cur_cliamp):
-                flake = self.bump_cliamp_tag(flake, latest_cliamp)
         except Exception as e:
             return self.fail(f"computing hashes/applying pins: {e}")
 
@@ -339,10 +272,10 @@ class AxUpdate:
         if rc != 0:
             return self.fail("nix flake check failed")
 
-        if not self.build_with_vendor_repair():
-            return self.fail("build failed (see log; possibly vendorHash or another error that cannot be repaired automatically)")
+        if not self.build_validation():
+            return self.fail("build failed (see log)")
 
-        self.log("\n== git diff --stat after repair, if any ==")
+        self.log("\n== git diff --stat ==")
         self.run_capture(["git", "diff", "--stat"])
 
         self.log("\n== home-manager switch --flake .#full ==")
@@ -371,7 +304,7 @@ class AxUpdate:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description="Updates the flake, the Bun/cliamp pins and applies home-manager switch. OpenCode comes from llm-agents#opencode.")
+    parser = argparse.ArgumentParser(description="Updates the flake, the Bun pin and applies home-manager switch. OpenCode comes from llm-agents#opencode; cliamp follows the latest release via flake inputs.")
     parser.add_argument("--dry-run", action="store_true", help="only shows what would change, without touching anything")
     parser.add_argument("--yes", action="store_true", help="skip confirmation before switch")
     parser.add_argument("--no-service-restart", action="store_true", help="do not restart the OpenCode service at the end (this is the default)")
