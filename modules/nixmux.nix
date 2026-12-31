@@ -2,16 +2,6 @@
   pkgs,
   ...
 }: {
-  nixpkgs.overlays = [
-    (_final: prev: {
-      python3Packages = prev.python3Packages.overrideScope (_f: p: {
-        fastmcp = p.fastmcp.overrideAttrs (_old: {
-          doInstallCheck = false;
-        });
-      });
-    })
-  ];
-
   home.packages = [pkgs.xdg-user-dirs];
 
   home.sessionVariables = {

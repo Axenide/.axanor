@@ -79,6 +79,14 @@
       });
     };
 
+    nixmuxOverlay = _final: prev: {
+      python3Packages = prev.python3Packages.overrideScope (_f: p: {
+        fastmcp = p.fastmcp.overrideAttrs (_old: {
+          doInstallCheck = false;
+        });
+      });
+    };
+
     systems = [
       "x86_64-linux"
       "aarch64-linux"
@@ -154,12 +162,13 @@
       homeDirectory ? "/home/${username}",
       stateVersion ? "26.05",
       extraModules ? [],
+      nixpkgsOverlays ? [],
     }:
       home-manager.lib.homeManagerConfiguration {
         pkgs = import nixpkgs {
           inherit system;
           config.allowUnfree = true;
-          overlays = [nixpkgsOverlay];
+          overlays = [nixpkgsOverlay] ++ nixpkgsOverlays;
         };
         modules =
           [./modules/term]
@@ -200,6 +209,7 @@
         hostname = nixmuxHost.hostname;
         homeDirectory = "/home";
         extraModules = [./modules/nixmux.nix];
+        nixpkgsOverlays = [nixmuxOverlay];
       };
     desktopCfg = desktopFor "x86_64-linux";
   in {
